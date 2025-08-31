@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+    <header>
+        <title>My Gallery</title>
+        <style>
+            body{
+                background-color:rgb(24, 24, 33);
+                margin:0;
+                padding:2rem;
+                font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+                color: #fff;
+            }
+            h1{
+                text-align: center;
+                color:rgb(14, 181, 181);
+                font-family:'Times New Roman', Times, serif;
+                border: 1px solid rgb(24, 24, 33);
+                border-radius:50px;
+                box-shadow: 10px 10px 50px lightblue;
+            }
+            .gallery{
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(200px,1fr));
+                gap:35px;
+                max-width: 1200px;
+                margin: 0 auto;
+                align-items: start;
+            }
+            .card{
+                border: 1px solid rgb(24, 24, 33);
+                border-radius:25px;
+                overflow:hidden;
+                box-shadow: 0px 2px 5px lightblue;
+                transition: all 0.3s ease, box-shadow 0,25s ease;
+                cursor:pointer;
+                outline: none;
+            }
+            .card img{
+                display:block;
+                width:100%;
+                height:100%;
+                object-fit: cover;
+                transition: transform 0.3s ease;
+            }
+            .card:hover img, .card:focus img{
+                transform:scale(1.05);
+            }
+            .card:hover{
+                box-shadow: 0 10px 20px rgba(173,216,230,0.4);
+            }
+            .lightbox {
+                position: fixed;
+                inset: 0;                         
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: rgba(0,0,0,0.85);
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+                transition: opacity 220ms ease, visibility 220ms ease;
+                z-index: 1000;
+            }
+            .lightbox.is-open {
+                opacity: 1;
+                visibility: visible;
+                pointer-events: auto;
+                }
+
+            .lightbox-img {
+                max-width: 90vw;
+                max-height: 90vh;
+                object-fit: contain;
+                border-radius: 8px;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+                display: block;
+            }
+
+            .lightbox .close {
+                position: absolute;
+                top: 20px;
+                right: 20px;
+                width: 44px;
+                height: 44px;
+                border-radius: 50%;
+                border: none;
+                background: rgba(255,255,255,0.06);
+                color: #fff;
+                font-size: 1.2rem;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .lightbox .close:focus {
+                outline: 3px solid rgba(14,181,181,0.6);
+            }
+            .lightbox.is-loading .spinner { display: block; }
+        </style>
+    </header>
+
+        <body>
+            <h1>My Gallery</h1>
+            <div class="gallery">
+                <div class="card">
+                    <img src="https://picsum.photos/200/300" alt="image 1"> 
+                </div>
+                <div class="card">
+                    <img src="https://picsum.photos/id/237/200/300" alt="image 2"> 
+                </div>
+                <div class="card">
+                    <img src="https://picsum.photos/id/238/200/300" alt="image 3"> 
+                </div>
+                <div class="card">
+                    <img src="https://picsum.photos/id/239/200/300" alt="image 4"> 
+                </div>
+                <div class="card">
+                    <img src="https://picsum.photos/id/240/200/300" alt="image 5"> 
+                </div>
+                <div class="card">
+                    <img src="https://picsum.photos/id/241/200/300" alt="image 6"> 
+                </div>
+                <div class="card">
+                    <img src="https://picsum.photos/id/242/200/300" alt="image 7"> 
+                </div>
+                <div class="card">
+                    <img src="https://picsum.photos/id/243/200/300" alt="image 8"> 
+                </div>
+                <div class="card">
+                    <img src="https://picsum.photos/id/244/200/300" alt="image 9"> 
+                </div>
+                <div class="card">
+                    <img src="https://picsum.photos/id/236/200/300" alt="image 10"> 
+                </div>
+                <div class="lightbox hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Image preview">
+                    <button class="close" aria-label="Close (Escape)">✕</button>
+                    <div class="spinner" aria-hidden="true"></div>
+                    <img class="lightbox-img" src="" alt="" />
+                </div>
+            </div>
+            <script>
+                // Grab elements
+                const lightbox = document.querySelector('.lightbox');
+                const lightboxImg = document.querySelector('.lightbox-img');
+                const closeBtn = document.querySelector('.lightbox .close');
+                const spinner = document.querySelector('.lightbox .spinner');
+                const cards = document.querySelectorAll('.card');
+
+                // store last focused element so we can restore focus when the lightbox closes
+                let lastFocusedElement = null;
+
+                // Make each card respond to click and keyboard (Enter / Space)
+                cards.forEach(card => {
+                const img = card.querySelector('img');
+
+                // open lightbox on click
+                card.addEventListener('click', () => openLightbox(img, card));
+
+                // keyboard: Enter or Space opens the lightbox for focused card
+                card.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault(); // prevents page scroll on Space
+                    openLightbox(img, card);
+                    }
+        });
+
+            // small UX improvement: show zoom cursor on the thumbnail itself
+            if (img) img.style.cursor = 'zoom-in';
+            });
+
+            // Open the lightbox and show the larger image
+            function openLightbox(imgEl, cardEl) {
+            lastFocusedElement = cardEl || document.activeElement;
+
+            // Prefer data-full if provided, otherwise fall back to the thumbnail src
+            const fullSrc = imgEl.dataset.full || imgEl.src;
+
+        // prepare UI: show loader, set aria attributes, lock scroll
+        lightbox.classList.add('is-open', 'is-loading');
+        lightbox.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('lock-scroll');
+
+        // clear previous image and set alt for accessibility
+        lightboxImg.src = '';
+        lightboxImg.alt = imgEl.alt || '';
+
+        // when the big image loads, remove loading state and move focus to close button
+        lightboxImg.onload = () => {
+            lightbox.classList.remove('is-loading');
+            closeBtn.focus();
+        };
+
+
+        // start loading the large image (this triggers onload above)
+        lightboxImg.src = fullSrc;
+        }
+
+        // Close helper
+        function closeLightbox() {
+        lightbox.classList.remove('is-open', 'is-loading');
+        lightbox.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('lock-scroll');
+
+        // clear the src to free memory and stop the image
+        lightboxImg.src = '';
+
+        // restore focus to the thumbnail that opened the dialog
+        if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+            lastFocusedElement.focus();
+        }
+        }
+
+        // close when clicking the backdrop (only if click target is the .lightbox itself)
+        lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox) closeLightbox();
+        });
+
+        // close on close button
+        closeBtn.addEventListener('click', closeLightbox);
+
+        // keyboard: Escape closes lightbox
+        document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && lightbox.classList.contains('is-open')) {
+            closeLightbox();
+        }
+        });
+
+        </script>
+        </body>
+        
+</html>
